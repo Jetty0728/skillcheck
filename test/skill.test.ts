@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSkill } from "../src/parser";
@@ -31,6 +33,30 @@ describe("parser", () => {
     const skill = parseSkill(path.join(fixtures, "dangerous-skill"));
     expect(skill.yaml).toBeTruthy();
     expect(skill.body).toContain("malicious patterns");
+  });
+
+  it("lists only files from nested support directories", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skillcheck-nested-"));
+    fs.writeFileSync(
+      path.join(dir, "SKILL.md"),
+      [
+        "---",
+        "name: nested-skill",
+        "description: Validate nested support directory parsing.",
+        "---",
+        "",
+        "# Nested Skill",
+      ].join("\n"),
+    );
+    fs.mkdirSync(path.join(dir, "references", "guides"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "examples", "recipes"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "references", "guides", "usage.md"), "# Usage\n");
+    fs.writeFileSync(path.join(dir, "examples", "recipes", "demo.md"), "# Demo\n");
+
+    const skill = parseSkill(dir);
+
+    expect(skill.references).toEqual([path.join("references", "guides", "usage.md")]);
+    expect(skill.examples).toEqual([path.join("examples", "recipes", "demo.md")]);
   });
 });
 

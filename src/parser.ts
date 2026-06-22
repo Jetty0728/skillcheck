@@ -56,6 +56,7 @@ function listSubDir(base: string, sub: string): string[] {
   const dir = path.join(base, sub);
   if (!fs.existsSync(dir)) return [];
   return fs
-    .readdirSync(dir, { recursive: true, withFileTypes: false })
-    .map((f) => path.join(sub, String(f)));
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(sub, path.relative(dir, path.join(entry.parentPath, entry.name))));
 }
